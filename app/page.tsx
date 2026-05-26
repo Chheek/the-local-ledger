@@ -1,101 +1,90 @@
-import Image from "next/image";
+import Link from 'next/link'
+import StatTile from '@/components/StatTile'
+import ResolutionCard from '@/components/ResolutionCard'
+import { fetchHealth, fetchRecentResolutions, fetchSpending } from '@/lib/api'
+import { formatDate, formatCurrencyFull } from '@/lib/utils'
 
-export default function Home() {
+export const metadata = {
+  title: 'The Local Ledger — Northern Beaches Council',
+  description:
+    'A factual record of Northern Beaches Council resolutions, votes and spending.',
+}
+
+export default async function HomePage() {
+  const [health, recentResolutions, spending] = await Promise.all([
+    fetchHealth().catch(() => null),
+    fetchRecentResolutions(10).catch(() => []),
+    fetchSpending().catch(() => null),
+  ])
+
+  const counts = health?.table_counts
+  const lastResolution = recentResolutions[0]
+  const lastMeetingDate = lastResolution?.meeting_date
+
+  const currentYear = String(new Date().getFullYear())
+  const ytdTenders = spending?.tender_awards.filter((t) =>
+    t.meeting_date?.startsWith(currentYear)
+  ) ?? []
+  const ytdTotal = ytdTenders.reduce((sum, t) => sum + (t.amount ?? 0), 0)
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-10">
+      {/* Masthead */}
+      <section className="mb-10 pb-8 border-b border-gray-200">
+        <h1 className="text-3xl sm:text-4xl font-bold text-[#1a5276] mb-2">
+          The Local Ledger
+        </h1>
+        <p className="text-lg text-[#666] max-w-2xl">
+          A factual record of Northern Beaches Council resolutions, votes and spending.
+        </p>
+      </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* Metric tiles */}
+      <section className="mb-10" aria-label="Key statistics">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <StatTile
+            label="Last meeting"
+            value={lastMeetingDate ? formatDate(lastMeetingDate) : '—'}
+          />
+          <StatTile
+            label="Resolutions tracked"
+            value={counts?.resolutions ?? '—'}
+          />
+          <StatTile
+            label="Tenders awarded YTD"
+            value={ytdTotal > 0 ? formatCurrencyFull(ytdTotal) : '—'}
+            sub={ytdTenders.length > 0 ? `${ytdTenders.length} contracts` : undefined}
+          />
+          <StatTile
+            label="Meetings tracked"
+            value={counts?.meetings ?? '—'}
+          />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </section>
+
+      {/* Recent resolutions */}
+      <section>
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="text-xl font-semibold text-[#1a1a1a]">Recent resolutions</h2>
+          <Link
+            href="/resolutions"
+            className="text-sm text-[#1a5276] hover:underline font-medium"
+          >
+            View all {counts?.resolutions ?? ''} resolutions
+          </Link>
+        </div>
+        {recentResolutions.length === 0 ? (
+          <p className="text-[#666] text-sm py-6">
+            Could not load resolutions. Please try again later.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {recentResolutions.map((resolution) => (
+              <ResolutionCard key={resolution.id} resolution={resolution} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
-  );
+  )
 }
